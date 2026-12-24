@@ -26,7 +26,7 @@ const RADIO: [number, string, string][] = [[2e-3, "Extreme", "Shortwave radio ca
 function Simulator() {
   const [v, set] = useState(-5.5); const f = 10 ** v, g = goes(f), c = COLOR[g[0]] ?? "#7f93c4", r = RADIO.find(([m]) => f >= m * 0.999)!, x = f / 1e-6;
   return <div className="grid items-center gap-8 rounded-2xl bg-deep p-6 sm:p-8 md:grid-cols-2">
-    <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden"><img src="/sun/sun-304-640.webp" width="640" height="640" loading="lazy" className="sun h-full w-full" style={{ clipPath: "inset(0 0 6% 0)" }} alt="The Sun in ultraviolet light" />
+    <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden" style={{ maskImage: "radial-gradient(closest-side, #000 84%, transparent)" }}><img src="/sun/sun-304-640.webp" width="640" height="640" loading="lazy" className="sun h-full w-full" alt="The Sun in ultraviolet light" />
       <span aria-hidden className="absolute rounded-full" style={{ left: "66%", top: "61%", width: `${8 + (v + 7) * 24}%`, aspectRatio: "1", transform: "translate(-50%,-50%)", background: `radial-gradient(circle, #fff 0 12%, ${c} 30%, transparent 70%)`, transition: "width .2s" }} /></div>
     <div><p className="text-6xl font-bold" style={{ color: c, fontStretch: "118%" }} aria-hidden>{g}</p>
       <label htmlFor="sim" className="mt-5 block font-semibold">Drag to change the flare's strength</label>

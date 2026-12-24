@@ -43,4 +43,4 @@ We considered improving only the Streamlit app. It is quick to host, but it cann
 - The API accepts at most 24 images of 400 KB, only 256×256 JPEG or PNG, and does not save them.
 - Only the website's address may call the API from a browser.
 - There are no secret keys anywhere in the project.
-- It runs one forecast at a time to keep memory flat. On a Windows laptop the API peaked at 374 MB. Render's free plan allows 512 MB, has a slow shared processor, and sleeps after 15 idle minutes, so the first live request can take a minute or more.
+- It runs one forecast at a time to keep memory flat. On a Windows laptop the API peaked at about 380 MB. Render's free plan allows 512 MB, has a slow shared processor, and sleeps after 15 idle minutes, so the first live request can take a minute or more.

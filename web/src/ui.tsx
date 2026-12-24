@@ -48,8 +48,8 @@ export function FluxScale({ pred, low, high, actual }: { pred?: number; low?: nu
       <div className="relative">
         {pred !== undefined && mark(pred, `AI: ${goes(pred)}`, "#56c4ff", true)}
         {actual !== undefined && mark(actual, `Happened: ${goes(actual)}`, "#ffffff", false)}
-        <div className="flex h-9 overflow-hidden rounded-md">{ZONES.map(([n, a, b, c]) => <div key={n} className="grid place-items-center text-sm font-bold text-white" style={{ width: `${((b - a) / (HI - LO)) * 100}%`, background: c }}>{n}</div>)}</div>
-        {low !== undefined && high !== undefined && <div className="absolute inset-y-0 rounded border-2 border-ion bg-ion/15" style={{ left: at(low), right: `calc(100% - ${at(high)})` }} />}
+        <div className="flex h-9 overflow-hidden rounded-md">{ZONES.map(([n, a, b, c]) => <div key={n} className="grid place-items-center text-sm font-bold" style={{ width: `${((b - a) / (HI - LO)) * 100}%`, background: c, color: n === "C" || n === "M" ? "#1c1100" : "#fff" }}>{n}</div>)}</div>
+        {low !== undefined && high !== undefined && <div className="absolute inset-y-0 rounded border-2 border-ion bg-ion/10" style={{ left: at(low), right: `calc(100% - ${at(high)})` }} />}
       </div>
     </div>
   );
