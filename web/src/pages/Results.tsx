@@ -9,8 +9,10 @@ const CH: Record<string, string> = { "94": "Hottest gas (94 Å)", "131": "Flare-
 const input = (k: string) => { const [c, t] = k.split("@"); return `${CH[c]}${t === "T-12h" ? ", 12 h earlier" : ""}`; };
 
 function Dots({ on, total, color, label }: { on: number; total: number; color: string; label: string }) {
-  return <div role="img" aria-label={label} className="flex flex-wrap gap-1.5">{Array.from({ length: total }, (_, i) => <span key={i} className="h-6 w-6 rounded-full" style={{ background: i < on ? color : "transparent", border: `2px solid ${i < on ? color : "#5b70a8"}` }} />)}</div>;
+  return <div role="img" aria-label={label} className="flex flex-wrap gap-1.5">{Array.from({ length: total }, (_, i) => <span key={i} className="h-6 w-6 rounded-full" style={{ background: `linear-gradient(90deg, ${color} ${Math.min(1, Math.max(0, on - i)) * 100}%, transparent 0)`, border: `2px solid ${i < on ? color : "#5b70a8"}` }} />)}</div>;
 }
+/** Rounding 8.5 up to "about 9" would flatter the model, so say where it falls. */
+const ofTen = (v: number) => { const n = v * 10; return Math.abs(n - Math.round(n)) > 0.3 ? `between ${Math.floor(n)} and ${Math.ceil(n)}` : `about ${Math.round(n)}`; };
 function Weak({ title, children }: { title: string; children: ReactNode }) { return <div className="border-l-4 border-solar pl-5"><h3 className="text-xl">{title}</h3><div className="copy mt-2 text-base">{children}</div></div>; }
 
 export default function Results() {
@@ -29,8 +31,8 @@ export default function Results() {
     <Block title="It catches most major flares, with many false alarms" intro={<>The AI raises a flag when it expects an M or X flare. A flag with no major flare after it is a <Term k="falsepos">false positive</Term>.</>}>
       <Choice label="Flag level" value={lv} onChange={setLv} options={[{ v: "watch", t: "Elevated or higher" }, { v: "warning", t: "High only" }]} />
       <div aria-live="polite" className="mt-7 grid gap-10 md:grid-cols-2">
-        <div><p className="mb-3 text-lg">Of every 10 major-flare samples, it flags <b className="text-amber">about {Math.round(a.recall * 10)}</b></p><Dots on={Math.round(a.recall * 10)} total={10} color="#ffb347" label={`${pct(a.recall)} of major-flare samples flagged`} /><p className="copy mt-3 text-base">Exactly: {a.hits} of {a.hits + a.misses}.</p></div>
-        <div><p className="mb-3 text-lg">Of every 10 flags, <b className="text-amber">about {Math.round(a.precision * 10)}</b> are right</p><Dots on={Math.round(a.precision * 10)} total={10} color="#ffb347" label={`${pct(a.precision)} of flags were right`} /><p className="copy mt-3 text-base">Exactly: {a.hits} right and {a.false_alarms} false alarms.</p></div>
+        <div><p className="mb-3 text-lg">Of every 10 major-flare samples, it flags <b className="text-amber">{ofTen(a.recall)}</b></p><Dots on={a.recall * 10} total={10} color="#ffb347" label={`${pct(a.recall)} of major-flare samples flagged`} /><p className="copy mt-3 text-base">Exactly: {a.hits} of {a.hits + a.misses}.</p></div>
+        <div><p className="mb-3 text-lg">Of every 10 flags, <b className="text-amber">{ofTen(a.precision)}</b> are right</p><Dots on={a.precision * 10} total={10} color="#ffb347" label={`${pct(a.precision)} of flags were right`} /><p className="copy mt-3 text-base">Exactly: {a.hits} right and {a.false_alarms} false alarms.</p></div>
       </div>
       <More label="Technical details"><p>True Skill Statistic {a.tss.toFixed(2)} (95% interval {a.tss_ci[0].toFixed(2)} to {a.tss_ci[1].toFixed(2)}). It is the hit rate minus the false-alarm rate: 0 is no skill and 1 is perfect. Area under the ROC curve: {s.m_class.auc.toFixed(2)}. Both thresholds were chosen on training data only.</p></More>
     </Block>
