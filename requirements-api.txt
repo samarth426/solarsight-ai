@@ -1,0 +1,12 @@
+# Web API only. The CPU build of PyTorch keeps the download and memory small.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+pillow==13.0.0
+joblib==1.6.0
+fastapi==0.168.4
+uvicorn==0.58.0
+python-multipart==0.0.37

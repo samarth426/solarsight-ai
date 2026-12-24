@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-night: #0b1530;      /* page */
+  --color-deep: #070e22;       /* hero, footer */
+  --color-panel: #122044;      /* raised surface */
+  --color-line: #2a3b68;
+  --color-ink: #f4f7ff;
+  --color-soft: #b4c2e2;
+  --color-amber: #ffb347;
+  --color-solar: #ff7a30;
+  --color-ion: #56c4ff;        /* the model */
+}
+
+html { scroll-behavior: smooth; background: var(--color-night); }
+body { font-family: var(--font-sans); color: var(--color-ink); font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-stretch: 118%; line-height: 1.12; text-wrap: balance; }
+h1 { font-weight: 640; letter-spacing: -0.02em; }
+h2 { font-weight: 620; letter-spacing: -0.012em; }
+h3 { font-weight: 620; line-height: 1.25; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid var(--color-ion); outline-offset: 3px; border-radius: 4px; }
+button { cursor: pointer; }
+.sun { mix-blend-mode: screen; }
+.lead { font-size: 1.1875rem; color: var(--color-soft); max-width: 62ch; }
+.copy { color: var(--color-soft); max-width: 68ch; }
+.link { color: var(--color-ion); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.link:hover { text-decoration-thickness: 2px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .6rem 1.35rem; border-radius: 999px; font-weight: 640; transition: background-color .15s, color .15s; }
+.btn-main { background: var(--color-amber); color: #1c1100; }
+.btn-main:hover { background: #ffc772; }
+.btn-main:disabled { opacity: .55; cursor: default; }
+.btn-quiet { border: 1px solid #4a5f95; color: var(--color-ink); }
+.btn-quiet:hover { background: #1a2b57; }
+
+/* The hero's one moment: the active region pulses until someone interacts. */
+@keyframes pulse { 0% { transform: scale(1); opacity: .9 } 100% { transform: scale(2.1); opacity: 0 } }
+.pulse::before { content: ""; position: absolute; inset: 0; border-radius: 999px; border: 2px solid var(--color-ion); animation: pulse 2.4s ease-out infinite; }
+@keyframes flare { 0% { transform: scale(.2); opacity: 0 } 25% { opacity: 1 } 100% { transform: scale(1); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } *, *::before, *::after { animation: none !important; transition: none !important } }

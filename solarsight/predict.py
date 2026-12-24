@@ -42,12 +42,12 @@ def forecast(sample: dict) -> dict:
     X = add_relations(pd.DataFrame([extract(sample)]), stack, mask[None])[trees["columns"]]
     m, c = trees["models"], load_calibration()
     tree = float(m["Trees, all inputs"].predict(X)[0])
-    net = np.array([cnn_predict(k, stack, mask[None])[0] for k in cnns]).mean(0)
+    net = np.array([cnn_predict(k, stack, mask[None])[0] for k in cnns], dtype=float).mean(0)  # plain floats: the web API sends JSON
     log = (tree + net[0]) / 2
     low, high = interval(np.array([log]), m["q10"].predict(X), m["q90"].predict(X), c["interval_shifts"])
     p = float(blend_probability(m["p_mclass"].predict_proba(X)[0, 1], 1 / (1 + np.exp(-net[1]))))
     ranks = {f: float(np.searchsorted(q, X[f].iloc[0])) if np.isfinite(X[f].iloc[0]) else None for f, q in c["training_percentiles"].items()}
-    return {"flux": 10 ** max(log, -9), "low": float(10 ** low[0]), "high": float(10 ** high[0]), "tree_flux": 10 ** tree, "cnn_flux": float(10 ** net[0]),
+    return {"flux": float(10 ** max(log, -9)), "low": float(10 ** low[0]), "high": float(10 ** high[0]), "tree_flux": 10 ** tree, "cnn_flux": float(10 ** net[0]),
             "p_mclass": p, "alert": int(alert_level(p, c["cuts"])), "inputs_present": int(mask.sum()), "percentiles": {k: v if v is None else min(v, 100.0) for k, v in ranks.items()},
             "warning": None if sample.get(ESSENTIAL) is not None else "The latest magnetogram is missing. It is one of the most informative inputs, so treat this forecast with extra caution."}
 

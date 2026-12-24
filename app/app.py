@@ -1,12 +1,13 @@
 """SolarSight AI dashboard. Run: streamlit run app/app.py"""
-import json, re, sys
+import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import altair as alt, numpy as np, pandas as pd, streamlit as st
 from PIL import Image
-from solarsight.data import CHANNELS, INPUT_NAMES, RESULTS, read_image
+from solarsight.data import INPUT_NAMES, RESULTS, read_image
 from solarsight.metrics import goes_class
 from solarsight.predict import forecast, load_calibration, load_models, occlusion_map
+from solarsight.uploads import parse_uploads
 
 BLUE, ORANGE, GREY, GRID = "#338ced", "#e76624", "#9c9c9c", "#303030"
 EXAMPLES = Path(__file__).parent / "examples"
@@ -51,23 +52,6 @@ def style(chart, height=320):
 
 def show(chart, height=320):
     st.altair_chart(style(chart, height), width="stretch", theme=None)
-
-
-def parse_uploads(files):
-    """SDOBenchmark names: 2017-09-05T115000__magnetogram.jpg"""
-    items, sample = [], {}
-    for f in files:
-        m = re.search(r"(\d{4}-\d\d-\d\dT\d{6})__(\w+)\.(jpe?g|png)$", f.name)
-        if not m or m[2] not in CHANNELS:
-            raise ValueError(f"'{f.name}' does not follow the pattern 2017-09-05T115000__magnetogram.jpg with a known channel.")
-        items.append((pd.to_datetime(m[1], format="%Y-%m-%dT%H%M%S"), m[2], f))
-    last, used = max(t for t, _, _ in items), 0
-    for t, ch, f in items:
-        h = (last - t).total_seconds() / 3600
-        key = f"{ch}@T-10min" if h < 0.5 else f"{ch}@T-12h" if abs(h - 11.83) < 0.5 else None
-        if key in INPUT_NAMES:
-            sample[key] = read_image(f); used += 1
-    return sample, used, last
 
 
 def show_forecast(sample, truth=None):
@@ -153,7 +137,7 @@ with tabs[1]:
         up = st.file_uploader("Images", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
         if up:
             try:
-                sample, used, last = parse_uploads(up)
+                sample, used, last = parse_uploads([(f.name, f) for f in up])
                 st.caption(f"Using {used} of {len(up)} files. Forecast window starts about 10 minutes after {last:%d %b %Y %H:%M} UTC.")
                 show_forecast(sample)
             except Exception as e:

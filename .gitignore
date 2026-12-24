@@ -4,3 +4,6 @@ data/cache/
 __pycache__/
 .pytest_cache/
 *.tmp
+web/node_modules/
+web/dist/
+.firebase/

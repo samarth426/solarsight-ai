@@ -1,0 +1,36 @@
+import { useState, type ReactNode } from "react";
+import { goes, useData, type Example, type Site } from "../data";
+import { FluxScale, Loading, Page, Term } from "../ui";
+
+const IMGS = ["94", "131", "171", "193", "211", "304", "335", "1700", "continuum", "magnetogram"];
+export default function How() {
+  const { data: ex, error } = useData<Example[]>("examples"); const { data: s } = useData<Site>("site"); const [i, set] = useState(0);
+  if (!ex || !s) return <Page title="How a picture becomes a forecast" lead="Loading a real example to follow."><Loading error={error} /></Page>;
+  const e = ex[0], f = e.forecast, src = (n: string) => `/examples/${e.id}/${n}.jpg`;
+  const steps: { t: string; simple: ReactNode; why: ReactNode; tech: ReactNode; art: ReactNode }[] = [
+    { t: "Take pictures", simple: "NASA's Solar Dynamics Observatory photographs the Sun in many kinds of light. We use 12 images of one sunspot region.", why: "Each kind of light shows gas at a different temperature or height. The magnetic map shows where energy is stored.",
+      tech: "Ten channels from 10 minutes before the forecast window, plus 131 Å and the magnetogram from 12 hours before. Each is a 256×256 8-bit image from SDOBenchmark. The magnetic field is clipped at ±250 gauss.",
+      art: <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{[...IMGS.map((c) => [`${c}-now`, c]), ["131-before", "131, earlier"], ["magnetogram-before", "magnetic, earlier"]].map(([p, l]) => <figure key={p}><img src={src(p)} width="256" height="256" className="rounded" alt="" /><figcaption className="mt-1 text-[.8rem] leading-tight text-soft">{l === "magnetogram" ? "magnetic" : l === "continuum" ? "visible" : l}</figcaption></figure>)}</div> },
+    { t: "Clean and measure", simple: "We match each image to the right moment, note any that are missing, and measure things like brightness and magnetic tangles.", why: "Bad timing could leak the future into the forecast. We found that folder dates in this dataset are unreliable, so we use the recorded observation times.",
+      tech: "114 features: brightness percentiles, texture, unsigned magnetic field, field strength along polarity boundaries, 12-hour changes, channel ratios and location. Missing images stay missing. The network gets 64×64 versions and a mask of what's present.",
+      art: <div className="grid items-center gap-6 sm:grid-cols-2"><img src={src("magnetogram-now")} width="256" height="256" className="w-full rounded-lg" alt="Magnetic field with white and black areas pressed together" /><dl className="space-y-4">{[["Total magnetic field", f.percentiles["magnetogram@T-10min:flux"]], ["Field where opposites touch", f.percentiles["magnetogram@T-10min:pil"]], ["Hottest gas", f.percentiles["94:hot_spot"]]].map(([l, v]) => <div key={String(l)}><dt className="text-soft">{l}</dt><dd className="text-xl font-semibold">Higher than {Math.min(99, Math.floor(Number(v)))}% of training samples</dd></div>)}</dl></div> },
+    { t: "Ask two models", simple: <>One model is a team of <Term k="trees">decision trees</Term> that reads our measurements. The other is a <Term k="cnn">neural network</Term> that looks at the pictures. We average their answers.</>, why: "They make different mistakes, so the average is steadier than either one.",
+      tech: "Gradient-boosted trees (scikit-learn, 250 rounds) and five small CNNs (PyTorch, about 97,000 weights each). Both minimise absolute error on log flux. That targets the median, which also minimises the official mean absolute error.",
+      art: <div className="flex flex-col items-stretch gap-3 text-center">{<div className="grid grid-cols-2 gap-3"><div className="rounded-lg border border-line bg-night p-5"><p className="text-soft">Decision trees say</p><p className="mt-1 text-3xl font-bold">{goes(f.tree_flux)}</p></div><div className="rounded-lg border border-line bg-night p-5"><p className="text-soft">Neural network says</p><p className="mt-1 text-3xl font-bold">{goes(f.cnn_flux)}</p></div></div>}<svg viewBox="0 0 200 26" className="h-8 w-full" aria-hidden><path d="M50 2 L98 22 M150 2 L102 22" stroke="#56c4ff" strokeWidth="1.6" fill="none" /></svg><div className="mx-auto rounded-lg bg-ion px-8 py-4 text-[#04182b]"><p>Averaged forecast</p><p className="text-3xl font-bold">{goes(f.flux)}</p></div></div> },
+    { t: "Make a forecast", simple: <>The result is a flare strength, a likely range that shows <Term k="uncertainty">uncertainty</Term>, and a risk flag: Low, Elevated or High.</>, why: "One number hides doubt. A range and a flag show how unsure the AI is, and when a person should look closer.",
+      tech: "The range comes from quantile trees, widened or narrowed on held-out training predictions to cover 80%. The flag blends two classifiers on the log-odds scale. Its thresholds maximise TSS (Elevated) and F1 (High) on training data.",
+      art: <div><FluxScale pred={f.flux} low={f.low} high={f.high} /><p className="text-lg">Risk flag: <b className="text-amber">High</b></p></div> },
+    { t: "Check it honestly", simple: "We test on sunspot regions the AI has never seen, and compare it with a simple guess.", why: "An AI can memorise its examples. Only unseen regions show whether it learned something real.",
+      tech: "Region-grouped 5-fold cross-validation chooses every setting. The official test split has 886 samples from 91 regions. Confidence intervals resample whole regions. A change was adopted only if its interval excluded zero.",
+      art: <div><FluxScale pred={f.flux} low={f.low} high={f.high} actual={e.actual} /><p className="copy text-base">For this region, the truth was far beyond the forecast. The AI flagged the danger but missed the scale. <a className="link" href="#/results">See all the results</a></p></div> },
+  ];
+  const s0 = steps[i];
+  return <Page title="How a picture becomes a forecast" lead={<>Follow one real sunspot region, number {e.region}, through the five steps. Select a step to look inside.</>}>
+    <ol className="mt-10 grid gap-2 sm:grid-cols-5">{steps.map((x, n) => <li key={x.t}><button type="button" aria-current={n === i ? "step" : undefined} onClick={() => set(n)} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold leading-tight ${n === i ? "bg-amber text-[#1c1100]" : "bg-panel text-ink hover:bg-[#1a2b57]"}`}><span className="text-xl">{n + 1}</span>{x.t}</button></li>)}</ol>
+    <div aria-live="polite" className="mt-8 grid items-start gap-10 lg:grid-cols-2">
+      <div className="rounded-xl bg-panel p-5 sm:p-6">{s0.art}</div>
+      <div><h2 className="text-3xl">{s0.t}</h2><p className="mt-4 text-lg">{s0.simple}</p><h3 className="mt-6 text-lg text-amber">Why it matters</h3><p className="copy mt-1">{s0.why}</p><h3 className="mt-6 text-lg text-ion">Technical detail</h3><p className="copy mt-1 text-base">{s0.tech}</p>
+        <div className="mt-8 flex gap-3"><button type="button" className="btn btn-quiet" disabled={!i} style={{ opacity: i ? 1 : 0.4 }} onClick={() => set(i - 1)}>Back</button>{i < 4 ? <button type="button" className="btn btn-main" onClick={() => set(i + 1)}>Next step</button> : <a className="btn btn-main" href="#/predict">Try the AI yourself</a>}</div></div>
+    </div>
+  </Page>;
+}
