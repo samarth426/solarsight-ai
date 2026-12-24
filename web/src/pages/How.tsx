@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { goes, useData, type Example, type Site } from "../data";
-import { FluxScale, Loading, Page, Term } from "../ui";
+import { FluxScale, Loading, More, Page, Term } from "../ui";
 
 const IMGS = ["94", "131", "171", "193", "211", "304", "335", "1700", "continuum", "magnetogram"];
 export default function How() {
@@ -29,7 +29,7 @@ export default function How() {
     <ol className="mt-10 grid gap-2 sm:grid-cols-5">{steps.map((x, n) => <li key={x.t}><button type="button" aria-current={n === i ? "step" : undefined} onClick={() => set(n)} className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold leading-tight ${n === i ? "bg-amber text-[#1c1100]" : "bg-panel text-ink hover:bg-[#1a2b57]"}`}><span className="text-xl">{n + 1}</span>{x.t}</button></li>)}</ol>
     <div aria-live="polite" className="mt-8 grid items-start gap-10 lg:grid-cols-2">
       <div className="rounded-xl bg-panel p-5 sm:p-6">{s0.art}</div>
-      <div><h2 className="text-3xl">{s0.t}</h2><p className="mt-4 text-lg">{s0.simple}</p><h3 className="mt-6 text-lg text-amber">Why it matters</h3><p className="copy mt-1">{s0.why}</p><h3 className="mt-6 text-lg text-ion">Technical detail</h3><p className="copy mt-1 text-base">{s0.tech}</p>
+      <div><h2 className="text-3xl">{s0.t}</h2><p className="mt-4 text-lg">{s0.simple}</p><h3 className="mt-6 text-lg text-amber">Why it matters</h3><p className="copy mt-1">{s0.why}</p><More key={i} label="Technical detail"><p>{s0.tech}</p></More>
         <div className="mt-8 flex gap-3"><button type="button" className="btn btn-quiet" disabled={!i} style={{ opacity: i ? 1 : 0.4 }} onClick={() => set(i - 1)}>Back</button>{i < 4 ? <button type="button" className="btn btn-main" onClick={() => set(i + 1)}>Next step</button> : <a className="btn btn-main" href="#/predict">Try the AI yourself</a>}</div></div>
     </div>
   </Page>;

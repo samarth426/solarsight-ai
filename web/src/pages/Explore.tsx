@@ -37,7 +37,7 @@ function Simulator() {
   </div>;
 }
 
-const SPOTS = [{ x: 37, y: 49, t: "Where opposites touch", d: "White and black press together here. This boundary stores energy, and the AI measures the field along it." }, { x: 47, y: 60, t: "Field pointing toward us", d: "The white core of the region. The field is so strong that the image can't show its full strength." }, { x: 61, y: 38, t: "Field pointing away", d: "The black areas have the opposite direction. A region needs both to build loops." }, { x: 84, y: 82, t: "Quieter surface", d: "Grey means a weak field. Without strong opposites nearby, a big flare here is very unlikely." }];
+const SPOTS = [{ x: 39, y: 57, t: "Where opposites touch", d: "White and black press together here. This boundary stores energy, and the AI measures the field along it." }, { x: 51, y: 68, t: "Field pointing toward us", d: "The white core of the region. The field is so strong that the image can't show its full strength." }, { x: 64.5, y: 34, t: "Field pointing away", d: "The black areas have the opposite direction. A region needs both to build loops." }, { x: 84, y: 82, t: "Quieter surface", d: "Grey means a weak field. Without strong opposites nearby, a big flare here is very unlikely." }];
 function Region() {
   const [i, set] = useState(0); const [pic, setPic] = useState<"magnetogram" | "continuum" | "94">("magnetogram"); const id = "12673_2017_09_05_12_02_01_0";
   return <div className="grid items-center gap-8 md:grid-cols-2"><div><div className="relative mx-auto max-w-[460px]"><img src={`/examples/${id}/${pic}-now.jpg`} width="256" height="256" loading="lazy" className="w-full rounded-xl" alt={`Region 12673, ${pic === "magnetogram" ? "magnetic field" : pic === "94" ? "hottest gas" : "visible light"}`} />

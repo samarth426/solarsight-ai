@@ -14,7 +14,7 @@
   --color-ion: #56c4ff;        /* the model */
 }
 
-html { scroll-behavior: smooth; background: var(--color-night); }
+html { scroll-behavior: smooth; background: var(--color-night); color-scheme: dark; }
 body { font-family: var(--font-sans); color: var(--color-ink); font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-stretch: 118%; line-height: 1.12; text-wrap: balance; }
 h1 { font-weight: 640; letter-spacing: -0.02em; }
@@ -22,6 +22,7 @@ h2 { font-weight: 620; letter-spacing: -0.012em; }
 h3 { font-weight: 620; line-height: 1.25; }
 p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--color-ion); outline-offset: 3px; border-radius: 4px; }
+[tabindex="-1"]:focus-visible { outline: none; }  /* moved here by navigation, not by the keyboard */
 button { cursor: pointer; }
 .sun { mix-blend-mode: screen; }
 .lead { font-size: 1.1875rem; color: var(--color-soft); max-width: 62ch; }

@@ -3,7 +3,11 @@
 **Forecasting the strongest solar flare of the next 24 hours from NASA satellite images.**
 Computational Science Challenge 2026 · Scientific AI track
 
-![Forecasting view](docs/forecasting.png)
+### [Open the live website: solarsight-ai.web.app](https://solarsight-ai.web.app)
+
+![SolarSight home page](docs/website.png)
+
+New here? Start with the website. Technical readers can go to [ARCHITECTURE](docs/ARCHITECTURE.md), [EXPERIMENTS](docs/EXPERIMENTS.md) or the [learning guide](docs/LEARNING_GUIDE.md).
 
 ## Question
 Can machine learning on historical solar images improve the prediction of maximum flare intensity over the following 24 hours?
@@ -44,6 +48,7 @@ The dataset authors list a fixed-point baseline at 1.53e-5 and their first CNN a
 Training minimises absolute error on log flux. That targets the conditional median, which is also what minimises raw MAE, because the median is unchanged by a log transform.
 
 ## Run it
+The website needs no installation. To run the research dashboard on your computer:
 ```
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on Mac/Linux: source .venv/bin/activate
@@ -64,6 +69,15 @@ python scripts/make_examples.py
 `scripts/audit_data.py` repeats the leakage checks. `scripts/experiments.py regression|alerts|robustness` repeats the experiments.
 
 Built with Python 3.14. On a 6-core laptop CPU, a forecast takes about 0.1 s and the model process uses under 500 MB.
+
+To run the website and API locally, use two terminals:
+```
+uvicorn api.main:app --port 8000
+cd web && npm install && npm run dev      # set VITE_API_URL=http://127.0.0.1:8000 first
+```
+`python scripts/export_site.py` refreshes the website's saved results from `results/`.
+
+**Host the live model:** [deploy the API to Render](https://render.com/deploy?repo=https://github.com/samarth426/solarsight-ai) (free plan; settings are in `render.yaml`).
 
 ## Limitations
 - **Strongest flares are underestimated**, by 1.3 decades on average for X-class (25 samples).

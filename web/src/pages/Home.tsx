@@ -3,10 +3,10 @@ import { goes, pct, times, useData, type Example, type Site } from "../data";
 import { FluxScale, Term } from "../ui";
 
 const VIEWS = {
-  loops: { t: "Glowing loops", src: "sun-171", x: 65, y: 60.6, cap: "Gas at about 600,000 °C tracing magnetic loops. 5 September 2017, 14:37 UTC." },
-  visible: { t: "Visible light", src: "sun-visible", x: 67.4, y: 63, cap: "What your eyes would see through a safe filter: dark sunspots. 5 September 2017, 11:45 UTC." },
-  magnetic: { t: "Magnetism", src: "sun-magnetic", x: 67.2, y: 63, cap: "The magnetic field. White points toward us, black points away. 5 September 2017, 11:45 UTC." },
-  flare: { t: "One day later", src: "sun-flare", x: 71.4, y: 60.2, cap: "The flare. It was so bright that it overloaded the camera and left a streak. 6 September 2017, 12:13 UTC." },
+  loops: { t: "Glowing loops", src: "sun-171", fade: 82, x: 65, y: 60.6, cap: "Gas at about 600,000 °C tracing magnetic loops. 5 September 2017, 14:37 UTC." },
+  visible: { t: "Visible light", src: "sun-visible", fade: 95, x: 67.4, y: 63, cap: "What your eyes would see through a safe filter: dark sunspots. 5 September 2017, 11:45 UTC." },
+  magnetic: { t: "Magnetism", src: "sun-magnetic", fade: 95, x: 67.2, y: 63, cap: "The magnetic field. White points toward us, black points away. 5 September 2017, 11:45 UTC." },
+  flare: { t: "One day later", src: "sun-flare", fade: 78, x: 71.4, y: 60.2, cap: "The flare. It was so bright that it overloaded the camera and left a streak. 6 September 2017, 12:13 UTC." },
 } as const;
 
 export default function Home() {
@@ -23,7 +23,7 @@ export default function Home() {
           </div>
           <figure className="relative mx-auto w-full max-w-[640px] pb-10 lg:-mr-16 lg:w-[112%] lg:max-w-none lg:py-8">
             <div className="relative aspect-square">
-              <img key={s.src} src={`/sun/${s.src}.webp`} srcSet={`/sun/${s.src}-640.webp 640w, /sun/${s.src}.webp 1100w`} sizes="(min-width:1024px) 640px, 95vw" width="1100" height="1100" fetchPriority="high" className="sun h-full w-full" style={{ clipPath: "inset(0 0 5% 0)" }} alt={`The full Sun. ${s.cap}`} />
+              <img key={s.src} src={`/sun/${s.src}.webp`} srcSet={`/sun/${s.src}-640.webp 640w, /sun/${s.src}.webp 1100w`} sizes="(min-width:1024px) 640px, 95vw" width="1100" height="1100" fetchPriority="high" className="sun h-full w-full" style={{ maskImage: `radial-gradient(closest-side, #000 ${s.fade}%, transparent ${Math.min(100, s.fade + 14)}%)` }} alt={`The full Sun. ${s.cap}`} />
               <span aria-hidden className={`absolute block rounded-full border-2 border-ion ${touched ? "" : "pulse"}`} style={{ left: `${s.x}%`, top: `${s.y}%`, width: "15%", height: "15%", marginLeft: "-7.5%", marginTop: "-7.5%" }} />
               <span className="absolute hidden whitespace-nowrap rounded bg-deep/80 px-2 py-0.5 text-sm font-semibold text-ion sm:block" style={{ left: `${s.x - 7}%`, top: `${s.y + 8.5}%` }}>Region 12673</span>
             </div>

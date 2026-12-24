@@ -7,11 +7,15 @@
 ## Problem
 Solar flares can disrupt radio communication, and predicting their strength remains an open scientific problem. Flux spans six orders of magnitude, and the largest events are rare.
 
+**Try it:** https://solarsight-ai.web.app (no installation) and https://github.com/samarth426/solarsight-ai
+
 ## What it does
+The website lets anyone study real sunspot images, make their own call, and then see what the AI said and what the Sun did. It also has a flare simulator, a step-by-step tour of the model, and an open results page.
+
 SolarSight analyses 12 images of an active region and gives a peak-flux forecast, an uncertainty range and an M/X-class risk flag. The dashboard runs the trained models live on historical cases or uploaded SDOBenchmark images, and includes the model's worst failures.
 
 ## How we built it
-Python, PyTorch, scikit-learn and Streamlit. We combine gradient-boosted trees on physics-based features, including field strength along magnetic polarity boundaries, with a small CNN. It trains on a laptop CPU with free, open tools.
+Python, PyTorch and scikit-learn for the model; FastAPI for live inference; React, TypeScript and Recharts for the website; Streamlit for the research view. We combine gradient-boosted trees on physics-based features, including field strength along magnetic polarity boundaries, with a small CNN. It trains on a laptop CPU with free, open tools.
 
 ## Results
 On the official SDOBenchmark test split of 886 samples:
@@ -45,15 +49,16 @@ Data: SDOBenchmark by Roman Bolzern and Michael Aerni, FHNW (CC0). Images courte
 ---
 
 # Demo video plan (about 2.5 minutes)
-Start the app first and open each tab once so everything is loaded.
+Record https://solarsight-ai.web.app. Open each page once first. If the live model is deployed, press "Run the model live" a few minutes before recording to wake it.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Overview | "This sunspot region was about to produce one of the strongest flares of the decade. Could a model have seen it coming?" |
-| 0:20 | Overview, inputs | "We use 12 images from NASA's Solar Dynamics Observatory and predict the strongest flare in the next 24 hours." |
-| 0:40 | Forecasting, largest flare | "The model runs live. It raises a High risk flag. It predicts M2, but the real flare was X11, so it saw danger and underestimated the size." |
-| 1:05 | Orange map | "Hiding these areas lowers the CNN's forecast most. This shows what the model uses, not what causes flares." |
-| 1:20 | Forecasting, "M: worst forecast" | "We show failures too. Here it missed a real M-class flare." |
-| 1:35 | Model performance | "On unseen regions, log error falls from 1.45 to 0.85. The official error falls 11%, and the interval excludes zero." |
-| 2:00 | Scientific analysis | "We checked that it isn't just learning the date, and we list what it can't do." |
-| 2:20 | About | "It's open, reproducible and trains on a laptop. Thank you." |
+| 0:00 | Home, "Glowing loops" | "This is the real Sun on 5 September 2017. See the small bright region at lower right." |
+| 0:12 | Press "One day later" | "A day later it released a flare so bright that it overloaded the camera. Could AI have seen it coming?" |
+| 0:25 | Explore the Sun, slider | "Flares are ranked by letter. Each letter is ten times stronger, and strong ones disrupt radio." |
+| 0:45 | Try the AI, case 1 | "Now you try. Study the images and make your call." Pick a class. |
+| 1:00 | The answer | "The AI raised its highest risk flag, but it forecast M1.9, and the real flare was X10.9. It saw danger and underestimated the size." |
+| 1:15 | "Where did the neural network look?" | "Hiding the orange areas changed its answer most. That shows what it uses, not what causes flares." |
+| 1:30 | How it works, steps 1 to 5 | "Twelve images, 114 measurements, two models, one forecast, and an honest check." |
+| 1:55 | Results | "On regions it never saw, typical error fell from about 28 times off to about 7. But only 41% of its flags were right, and it underestimates every X-class flare." |
+| 2:20 | Why it matters, then About | "It can't predict blackouts or satellite failures. It's an open, repeatable experiment, and you can try it now." |

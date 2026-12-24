@@ -27,6 +27,12 @@ It has clear limits. X-class flares come out about 20 times too weak. We tried f
 | **Evaluation** | MAE, log error, and TSS for detection | Accuracy: "never a big flare" would score 80% | TSS = hit rate − false-alarm rate |
 
 ## Likely questions
+**What happens when I press "Run the model live"?** The website asks our Python server to load 12 images and run both models again. It then checks the answer against the saved one. If the free server is asleep, this can take a minute or more.
+
+**Is the simulator your model?** No. It is a teaching tool based on NOAA's radio blackout scale, and the page says so.
+
+**Why React and not only Streamlit?** To let anyone explore without installing anything or knowing machine learning. The model is still Python.
+
 **Why use a log scale?** The biggest flare is a million times the quiet level. On a plain scale, only a few giants count.
 
 **Isn't the official metric MAE? Why train on logs?** The best guess for MAE is the median. The median of the logs is the log of the median, so both have the same target.

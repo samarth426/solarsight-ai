@@ -1,15 +1,20 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { GLOSSARY, type TermKey } from "./glossary";
 import { goes } from "./data";
 
 /** A word with a plain-English definition on hover, focus or tap. */
 export function Term({ k, children }: { k: TermKey; children: ReactNode }) {
-  const id = useId(); const [open, set] = useState(false);
+  const id = useId(); const [open, set] = useState(false); const tip = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => { // keep the box on screen when the word sits near an edge
+    const el = tip.current; if (!el) return;
+    const b = el.getBoundingClientRect(), right = document.documentElement.clientWidth - 12;
+    el.style.marginLeft = `${b.left < 12 ? 12 - b.left : b.right > right ? right - b.right : 0}px`;
+  }, [open]);
   return (
     <span className="relative inline-block" onMouseEnter={() => set(true)} onMouseLeave={() => set(false)}>
       <button type="button" aria-describedby={open ? id : undefined} onFocus={() => set(true)} onBlur={() => set(false)} onClick={() => set(true)} onKeyDown={(e) => e.key === "Escape" && set(false)}
         className="cursor-help text-ink underline decoration-amber decoration-dotted decoration-2 underline-offset-4">{children}</button>
-      {open && <span id={id} role="tooltip" className="absolute left-1/2 top-full z-30 block w-64 max-w-[78vw] -translate-x-1/2 pt-2 text-left">
+      {open && <span ref={tip} id={id} role="tooltip" className="absolute left-1/2 top-full z-30 block w-64 max-w-[78vw] -translate-x-1/2 pt-2 text-left">
         <span className="block rounded-lg border border-[#4a5f95] bg-[#1a2b57] p-3 text-[.9375rem] font-normal leading-snug text-ink shadow-xl"><b className="mb-1 block text-amber">{GLOSSARY[k][0]}</b>{GLOSSARY[k][1]}</span></span>}
     </span>
   );
@@ -37,7 +42,7 @@ const LO = -9, HI = -2.6, at = (f: number) => `${Math.min(100, Math.max(0, ((Mat
 const ZONES = [["Quiet", -9, -7, "#33466f"], ["B", -7, -6, "#2f6f9c"], ["C", -6, -5, "#b8893a"], ["M", -5, -4, "#d9722a"], ["X", -4, -2.6, "#cf3f3a"]] as const;
 /** The one ruler used everywhere: flare strength from quiet to X. */
 export function FluxScale({ pred, low, high, actual }: { pred?: number; low?: number; high?: number; actual?: number }) {
-  const mark = (f: number, t: string, c: string, top: boolean) => <div className="absolute z-10" style={{ left: at(f), [top ? "bottom" : "top"]: "100%" }}><div className={`flex -translate-x-1/2 items-center ${top ? "flex-col" : "flex-col-reverse"}`}><span className="whitespace-nowrap text-sm font-semibold" style={{ color: c }}>{t}</span><span className="block h-3 w-[3px]" style={{ background: c }} /></div></div>;
+  const mark = (f: number, t: string, c: string, top: boolean) => { const p = parseFloat(at(f)), side = p > 78 ? "end" : p < 14 ? "start" : "center"; return <div className={`absolute z-10 flex w-max ${top ? "flex-col" : "flex-col-reverse"}`} style={{ left: at(f), [top ? "bottom" : "top"]: "100%", alignItems: side === "center" ? "center" : `flex-${side}`, transform: `translateX(${side === "end" ? "-100%" : side === "start" ? "0" : "-50%"})` }}><span className="whitespace-nowrap text-sm font-semibold" style={{ color: c }}>{t}</span><span className="block h-3 w-[3px]" style={{ background: c }} /></div>; };
   return (
     <div className="py-9" role="img" aria-label={[pred && `AI forecast ${goes(pred)}`, low && high && `likely range ${goes(low)} to ${goes(high)}`, actual && `actual ${goes(actual)}`].filter(Boolean).join(", ")}>
       <div className="relative">
