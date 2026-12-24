@@ -35,6 +35,13 @@ def load_meta(split: str) -> pd.DataFrame:
     return df
 
 
+def load_features(split: str) -> pd.DataFrame:
+    """Cached feature table in the official sample order."""
+    from .features import add_relations
+    X = pd.read_csv(CACHE / f"{split}_features.csv", index_col="id").loc[load_meta(split)["id"]]
+    return add_relations(X, np.load(CACHE / f"{split}_images.npy", mmap_mode="r"), np.load(CACHE / f"{split}_mask.npy"))
+
+
 def sample_dir(split: str, sample_id: str) -> Path:
     region, rest = sample_id.split("_", 1)
     return RAW / split / region / rest

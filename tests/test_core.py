@@ -1,7 +1,7 @@
 import io
 import numpy as np, pandas as pd, pytest, torch
 from PIL import Image
-from solarsight import data, features, metrics, models
+from solarsight import calibration, data, features, metrics, models
 
 
 def fake(names=None, seed=0):
@@ -63,3 +63,23 @@ def test_cnn_ignores_pixels_of_missing_inputs_and_round_trips(tmp_path):
     torch.save(m.state_dict(), tmp_path / "m.pt")
     n = models.SolarCNN(); n.load_state_dict(torch.load(tmp_path / "m.pt", weights_only=True))
     assert np.allclose(a, models.cnn_predict(n, x, mask))
+
+
+def test_no_image_after_the_forecast_window_opens(tmp_path):
+    start = pd.Timestamp("2012-01-01 00:00:00")  # window opens 12 h later
+    Image.new("L", (256, 256)).save(tmp_path / "2012-01-01T122000__94.jpg")
+    assert data.find_images(tmp_path, start) == {}
+
+
+def test_interval_and_alert_levels():
+    y, c = np.random.default_rng(0).normal(-6, 1, 3000), np.repeat([-8.0, -6.5, -5.0], 1000)
+    s = calibration.fit_interval(y, c, c - .1, c + .1); lo, hi = calibration.interval(c, c - .1, c + .1, s)
+    assert (lo <= c).all() and (hi >= c).all() and lo.min() >= -9
+    assert list(calibration.alert_level([.01, .1, .5], {"watch": .05, "warning": .2})) == [0, 1, 2]
+    assert calibration.blend_probability(.3, .3) == pytest.approx(.3)
+
+
+def test_relations_are_nan_when_a_channel_is_missing():
+    s = fake([n for n in data.INPUT_NAMES if not n.startswith("171")])
+    Z = features.add_relations(pd.DataFrame([features.extract(s)]), features.cnn_stack(s)[None], features.present_mask(s)[None])
+    assert np.isnan(Z["94/171:mean"][0]) and np.isfinite(Z["94:hot_spot"][0]) and Z.shape[1] == 114

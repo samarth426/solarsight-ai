@@ -1,0 +1,120 @@
+{
+ "trees (current)": {
+  "avg_precision": 0.3084,
+  "auc": 0.8686,
+  "tss": 0.5462,
+  "recall": 0.7802,
+  "precision": 0.1797,
+  "brier_raw": 0.0503,
+  "brier_calibrated": 0.0488,
+  "brier_climatology": 0.0579
+ },
+ "CNN": {
+  "avg_precision": 0.3275,
+  "auc": 0.8718,
+  "tss": 0.5832,
+  "recall": 0.7918,
+  "precision": 0.1996,
+  "brier_raw": 0.048,
+  "brier_calibrated": 0.0488,
+  "brier_climatology": 0.0579,
+  "avg_precision_change_ci": [
+   -0.02,
+   0.058
+  ],
+  "auc_change_ci": [
+   -0.007,
+   0.016
+  ]
+ },
+ "trees, regularised": {
+  "avg_precision": 0.2993,
+  "auc": 0.8701,
+  "tss": 0.5354,
+  "recall": 0.7432,
+  "precision": 0.1903,
+  "brier_raw": 0.0492,
+  "brier_calibrated": 0.0485,
+  "brier_climatology": 0.0579,
+  "avg_precision_change_ci": [
+   -0.024,
+   0.008
+  ],
+  "auc_change_ci": [
+   -0.003,
+   0.006
+  ]
+ },
+ "logistic regression": {
+  "avg_precision": 0.3413,
+  "auc": 0.8655,
+  "tss": 0.5896,
+  "recall": 0.8035,
+  "precision": 0.198,
+  "brier_raw": 0.0479,
+  "brier_calibrated": 0.0485,
+  "brier_climatology": 0.0579,
+  "avg_precision_change_ci": [
+   -0.002,
+   0.073
+  ],
+  "auc_change_ci": [
+   -0.014,
+   0.01
+  ]
+ },
+ "extra-trees, balanced": {
+  "avg_precision": 0.3109,
+  "auc": 0.8726,
+  "tss": 0.5691,
+  "recall": 0.7899,
+  "precision": 0.1903,
+  "brier_raw": 0.0594,
+  "brier_calibrated": 0.0483,
+  "brier_climatology": 0.0579,
+  "avg_precision_change_ci": [
+   -0.025,
+   0.028
+  ],
+  "auc_change_ci": [
+   -0.003,
+   0.011
+  ]
+ },
+ "trees + CNN": {
+  "avg_precision": 0.3413,
+  "auc": 0.8823,
+  "tss": 0.6095,
+  "recall": 0.7899,
+  "precision": 0.2234,
+  "brier_raw": 0.0477,
+  "brier_calibrated": 0.0477,
+  "brier_climatology": 0.0579,
+  "avg_precision_change_ci": [
+   0.015,
+   0.051
+  ],
+  "auc_change_ci": [
+   0.008,
+   0.02
+  ]
+ },
+ "regularised trees + CNN": {
+  "avg_precision": 0.3378,
+  "auc": 0.8811,
+  "tss": 0.6089,
+  "recall": 0.8268,
+  "precision": 0.1995,
+  "brier_raw": 0.0472,
+  "brier_calibrated": 0.0475,
+  "brier_climatology": 0.0579,
+  "avg_precision_change_ci": [
+   0.005,
+   0.056
+  ],
+  "auc_change_ci": [
+   0.005,
+   0.02
+  ]
+ }
+}

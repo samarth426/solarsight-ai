@@ -10,8 +10,6 @@
   "early_stopping": false,
   "random_state": 0
  },
- "band": 0.0019115957793314209,
- "m_cut": 0.016800833013418955,
  "features": [
   "94@T-10min:mean",
   "94@T-10min:std",
@@ -110,6 +108,22 @@
   "magnetogram@change:grad",
   "magnetogram@change:grad99",
   "magnetogram@change:pil",
-  "magnetogram@change:pil_len"
+  "magnetogram@change:pil_len",
+  "94/171:mean",
+  "94/171:p99",
+  "131/171:mean",
+  "131/171:p99",
+  "94/335:mean",
+  "94/335:p99",
+  "193/171:mean",
+  "193/171:p99",
+  "304/1700:mean",
+  "304/1700:p99",
+  "94:core_share",
+  "94:hot_spot",
+  "131:core_share",
+  "131:hot_spot",
+  "magnetogram:core_share",
+  "magnetogram:hot_spot"
  ]
 }

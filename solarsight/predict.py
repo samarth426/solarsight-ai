@@ -1,8 +1,10 @@
 """Real inference with the saved models: images in, forecast out."""
+import json
 from functools import lru_cache
 import joblib, numpy as np, pandas as pd, torch
+from .calibration import alert_level, blend_probability, interval
 from .data import INPUT_NAMES, MODELS
-from .features import cnn_stack, extract, present_mask
+from .features import add_relations, cnn_stack, extract, present_mask
 from .models import SolarCNN, cnn_predict
 
 ESSENTIAL = "magnetogram@T-10min"
@@ -19,6 +21,11 @@ def load_models():
     return trees, cnns
 
 
+@lru_cache(maxsize=1)
+def load_calibration():
+    return json.loads((MODELS / "calibration.json").read_text())
+
+
 def forecast(sample: dict) -> dict:
     """sample: {input name: 256x256 uint8 image or None}. Fluxes in W/m^2."""
     unknown = set(sample) - set(INPUT_NAMES)
@@ -31,17 +38,18 @@ def forecast(sample: dict) -> dict:
     if not mask.any():
         raise ValueError("at least one observation image is required")
     trees, cnns = load_models()
-    X = pd.DataFrame([extract(sample)])[trees["columns"]]
-    m = trees["models"]
+    stack = cnn_stack(sample)[None]
+    X = add_relations(pd.DataFrame([extract(sample)]), stack, mask[None])[trees["columns"]]
+    m, c = trees["models"], load_calibration()
     tree = float(m["Trees, all inputs"].predict(X)[0])
-    cnn = float(np.mean([cnn_predict(c, cnn_stack(sample)[None], mask[None])[0, 0] for c in cnns]))
-    log = (tree + cnn) / 2
-    lo = min(float(m["q10"].predict(X)[0]) - trees["band"], log)
-    hi = max(float(m["q90"].predict(X)[0]) + trees["band"], log)
-    p = float(m["p_mclass"].predict_proba(X)[0, 1])
-    return {"flux": 10 ** max(log, -9), "low": 10 ** max(lo, -9), "high": 10 ** hi, "tree_flux": 10 ** tree, "cnn_flux": 10 ** cnn,
-            "p_mclass": p, "m_alert": p >= trees["m_cut"], "inputs_present": int(mask.sum()),
-            "warning": None if sample.get(ESSENTIAL) is not None else "The latest magnetogram is missing. It is the most informative input, so treat this forecast with extra caution."}
+    net = np.array([cnn_predict(k, stack, mask[None])[0] for k in cnns]).mean(0)
+    log = (tree + net[0]) / 2
+    low, high = interval(np.array([log]), m["q10"].predict(X), m["q90"].predict(X), c["interval_shifts"])
+    p = float(blend_probability(m["p_mclass"].predict_proba(X)[0, 1], 1 / (1 + np.exp(-net[1]))))
+    ranks = {f: float(np.searchsorted(q, X[f].iloc[0])) if np.isfinite(X[f].iloc[0]) else None for f, q in c["training_percentiles"].items()}
+    return {"flux": 10 ** max(log, -9), "low": float(10 ** low[0]), "high": float(10 ** high[0]), "tree_flux": 10 ** tree, "cnn_flux": float(10 ** net[0]),
+            "p_mclass": p, "alert": int(alert_level(p, c["cuts"])), "inputs_present": int(mask.sum()), "percentiles": {k: v if v is None else min(v, 100.0) for k, v in ranks.items()},
+            "warning": None if sample.get(ESSENTIAL) is not None else "The latest magnetogram is missing. It is one of the most informative inputs, so treat this forecast with extra caution."}
 
 
 def occlusion_map(sample: dict, grid: int = 8) -> np.ndarray:

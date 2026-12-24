@@ -1,0 +1,166 @@
+{
+ "trees (current)": {
+  "log_mae": 0.8948,
+  "mae": 2.902e-06,
+  "M_bias": -0.9498,
+  "X_bias": -1.541,
+  "quiet_log_mae": 0.9427
+ },
+ "CNN (current)": {
+  "log_mae": 0.8681,
+  "mae": 3.243e-06,
+  "M_bias": -0.8167,
+  "X_bias": -1.203,
+  "quiet_log_mae": 0.7829,
+  "log_mae_change_ci": [
+   -0.0542,
+   -0.00763
+  ],
+  "mae_change_ci": [
+   2.12e-07,
+   4.87e-07
+  ]
+ },
+ "blend (current)": {
+  "log_mae": 0.8669,
+  "mae": 2.908e-06,
+  "M_bias": -0.8833,
+  "X_bias": -1.372,
+  "quiet_log_mae": 0.8583
+ },
+ "trees, stronger regularisation": {
+  "log_mae": 0.9081,
+  "mae": 2.902e-06,
+  "M_bias": -0.951,
+  "X_bias": -1.576,
+  "quiet_log_mae": 0.9283,
+  "log_mae_change_ci": [
+   0.0029,
+   0.0174
+  ],
+  "mae_change_ci": [
+   -1.38e-08,
+   1.28e-08
+  ]
+ },
+ "trees, 16 extra features": {
+  "log_mae": 0.8626,
+  "mae": 2.873e-06,
+  "M_bias": -0.9495,
+  "X_bias": -1.492,
+  "quiet_log_mae": 0.8616,
+  "log_mae_change_ci": [
+   -0.0502,
+   -0.0214
+  ],
+  "mae_change_ci": [
+   -4.38e-08,
+   -1.53e-08
+  ]
+ },
+ "extra-trees (mean of logs)": {
+  "log_mae": 1.044,
+  "mae": 3.001e-06,
+  "M_bias": -1.146,
+  "X_bias": -1.702,
+  "quiet_log_mae": 1.091,
+  "log_mae_change_ci": [
+   0.129,
+   0.162
+  ],
+  "mae_change_ci": [
+   6.9e-08,
+   1.25e-07
+  ]
+ },
+ "blend + regularised trees": {
+  "log_mae": 0.874,
+  "mae": 2.91e-06,
+  "M_bias": -0.8839,
+  "X_bias": -1.389,
+  "quiet_log_mae": 0.8517,
+  "log_mae_change_ci": [
+   0.00127,
+   0.00876
+  ],
+  "mae_change_ci": [
+   -9.99e-09,
+   1.3e-08
+  ]
+ },
+ "blend + extra features": {
+  "log_mae": 0.852,
+  "mae": 2.909e-06,
+  "M_bias": -0.8831,
+  "X_bias": -1.347,
+  "quiet_log_mae": 0.8168,
+  "log_mae_change_ci": [
+   -0.0244,
+   -0.00971
+  ],
+  "mae_change_ci": [
+   -9.7e-09,
+   1.02e-08
+  ]
+ },
+ "blend, M/X weighted x3": {
+  "log_mae": 0.8729,
+  "mae": 2.957e-06,
+  "M_bias": -0.7791,
+  "X_bias": -1.245,
+  "quiet_log_mae": 0.8897,
+  "log_mae_change_ci": [
+   -0.000147,
+   0.00785
+  ],
+  "mae_change_ci": [
+   1.6e-08,
+   8.05e-08
+  ]
+ },
+ "blend, M/X weighted x10": {
+  "log_mae": 0.9087,
+  "mae": 3.116e-06,
+  "M_bias": -0.6628,
+  "X_bias": -1.14,
+  "quiet_log_mae": 0.9888,
+  "log_mae_change_ci": [
+   0.0311,
+   0.0486
+  ],
+  "mae_change_ci": [
+   1.36e-07,
+   2.81e-07
+  ]
+ },
+ "trees, 70th percentile": {
+  "log_mae": 1.094,
+  "mae": 3.065e-06,
+  "M_bias": -0.6415,
+  "X_bias": -1.289,
+  "quiet_log_mae": 1.821,
+  "log_mae_change_ci": [
+   0.183,
+   0.262
+  ],
+  "mae_change_ci": [
+   1.07e-07,
+   2.11e-07
+  ]
+ },
+ "trees, expected flux (gamma loss)": {
+  "log_mae": 1.128,
+  "mae": 3.129e-06,
+  "M_bias": -0.621,
+  "X_bias": -1.226,
+  "quiet_log_mae": 1.863,
+  "log_mae_change_ci": [
+   0.219,
+   0.297
+  ],
+  "mae_change_ci": [
+   1.33e-07,
+   3.11e-07
+  ]
+ }
+}

@@ -6,7 +6,7 @@ import altair as alt, numpy as np, pandas as pd, streamlit as st
 from PIL import Image
 from solarsight.data import CHANNELS, INPUT_NAMES, RESULTS, read_image
 from solarsight.metrics import goes_class
-from solarsight.predict import forecast, occlusion_map
+from solarsight.predict import forecast, load_calibration, load_models, occlusion_map
 
 BLUE, ORANGE, GREY, GRID = "#338ced", "#e76624", "#9c9c9c", "#303030"
 EXAMPLES = Path(__file__).parent / "examples"
@@ -26,6 +26,21 @@ def results():
 @st.cache_data
 def example(i):
     return {n: read_image(EXAMPLES / i / f"{n}.jpg") for n in INPUT_NAMES}
+
+
+@st.cache_resource(show_spinner="Loading the trained models")
+def warm_up():
+    load_models(); load_calibration()
+
+
+@st.cache_data(max_entries=32, show_spinner="Running the trained models")
+def run_forecast(sample):
+    return forecast(sample)
+
+
+@st.cache_data(max_entries=16, show_spinner="Hiding one patch at a time")
+def run_occlusion(sample):
+    return occlusion_map(sample)
 
 
 def style(chart, height=320):
@@ -57,28 +72,39 @@ def parse_uploads(files):
 
 def show_forecast(sample, truth=None):
     try:
-        with st.spinner("Running the trained models"):
-            r = forecast(sample)
+        warm_up()
+        r = run_forecast(sample)
     except (ValueError, FileNotFoundError) as e:
         st.error(str(e)); return
     if r["warning"]:
         st.warning(r["warning"])
     c = st.columns(4)
-    c[0].metric("Predicted 24 h peak", goes_class(r["flux"]), f"{r['flux']:.1e} W/m²", delta_color="off", delta_arrow="off")
+    c[0].metric("Predicted 24 h peak flux", goes_class(r["flux"]), f"{r['flux']:.1e} W/m²", delta_color="off", delta_arrow="off")
     c[1].metric("Nominal 80% range", f"{goes_class(r['low'])} – {goes_class(r['high'])}")
-    c[2].metric("M-class alert", "YES" if r["m_alert"] else "No", f"model score {r['p_mclass']:.2f}", delta_color="off", delta_arrow="off")
+    c[2].metric("M/X-class risk flag", ["Low", "Elevated", "High"][r["alert"]], f"model score {r['p_mclass']:.2f}", delta_color="off", delta_arrow="off")
     if truth is not None:
         c[3].metric("What happened", goes_class(truth), f"{truth:.1e} W/m²", delta_color="off", delta_arrow="off")
     else:
         c[3].metric("Inputs supplied", f"{r['inputs_present']} of {len(INPUT_NAMES)}")
     st.caption(f"Trees say {goes_class(r['tree_flux'])}, CNN says {goes_class(r['cnn_flux'])}; the forecast is their average on a log scale. "
-               "The alert comes from a separate classifier, so it can disagree with the predicted peak.")
+               "The flag comes from separate classifiers, so it can disagree with the predicted peak.")
+    w = R["m_class"]
+    st.caption(f"**Elevated** is sensitive: on the test set {w['watch']['precision']:.0%} of flagged samples had an M or X flare. **High** is stricter: {w['warning']['precision']:.0%}. "
+               "These are research outputs, not official space-weather warnings.")
     keys = [k for k in ("magnetogram@T-10min", "131@T-10min", "171@T-10min", "continuum@T-10min") if sample.get(k) is not None]
     titles = {"magnetogram": "Magnetogram: field polarity", "131": "131 Å: flare-hot plasma", "171": "171 Å: coronal loops", "continuum": "Continuum: sunspots"}
     for col, k in zip(st.columns(4), keys):
         col.image(sample[k], caption=titles[k.split("@")[0]], width="stretch")
+    known = {k: v for k, v in r["percentiles"].items() if v is not None}
+    if known:
+        names = {"magnetogram@T-10min:flux": "Total magnetic field", "magnetogram@T-10min:pil": "Field where polarities touch", "94:hot_spot": "Brightest 94 Å area", "131:hot_spot": "Brightest 131 Å area"}
+        st.markdown("**How this region compares with the training regions**")
+        d = pd.DataFrame([{"Measurement": names[k], "Percentile": v} for k, v in known.items()])
+        show(alt.Chart(d).mark_bar(color=BLUE, cornerRadiusEnd=4, size=16).encode(y=alt.Y("Measurement", sort=None, title=None, axis=alt.Axis(labelLimit=220)), x=alt.X("Percentile", scale=alt.Scale(domain=[0, 100]), title="Percentile among training samples"),
+             tooltip=["Measurement", alt.Tooltip("Percentile", format=".0f")]), 130)
+        st.caption("These are model inputs in context. They describe the region; they do not prove what drives the forecast.")
     if keys and st.toggle("Show which areas the CNN relies on"):
-        o = np.clip(occlusion_map(sample), 0, None); o = o / o.max() if o.max() > 0 else o
+        o = np.clip(run_occlusion(sample), 0, None); o = o / o.max() if o.max() > 0 else o
         heat = np.asarray(Image.fromarray((o * 255).astype(np.uint8)).resize((256, 256), Image.BICUBIC)) / 255
         img = np.repeat(sample[keys[0]][..., None], 3, 2) / 255
         a = heat[..., None] * 0.65
@@ -105,7 +131,7 @@ with tabs[0]:
 - **Data:** SDOBenchmark, {R['n_train']:,} training and {R['n_test']} test samples from separate active regions
 - **Inputs:** 10 image types from 10 minutes before the forecast window, plus 2 from 12 hours before
 - **Model:** gradient-boosted trees on physics-based image features, averaged with a small CNN
-- **Output:** peak X-ray flux, an uncertainty range and an M-class alert""")
+- **Output:** peak X-ray flux, an uncertainty range and an M/X-class risk flag""")
         st.markdown("**Flare classes.** Each letter is ten times stronger than the one before: B, C, M, X. M and X flares are the ones that matter most for radio blackouts.")
     with z:
         ids = list(json.loads((EXAMPLES / "index.json").read_text()))
@@ -113,7 +139,7 @@ with tabs[0]:
     c = st.columns(3)
     c[0].metric("Typical error (log scale)", f"{f['log_mae']:.2f} decades", f"baseline {b['log_mae']:.2f}", delta_color="off", delta_arrow="off")
     c[1].metric("Official MAE", f"{f['mae']:.2e} W/m²", f"baseline {b['mae']:.2e}", delta_color="off", delta_arrow="off")
-    c[2].metric("M-class skill (TSS)", f"{R['m_class']['tss']:.2f}", "0 = no skill, 1 = perfect", delta_color="off", delta_arrow="off")
+    c[2].metric("M-class skill (TSS)", f"{R['m_class']['watch']['tss']:.2f}", "0 = no skill, 1 = perfect", delta_color="off", delta_arrow="off")
 
 with tabs[1]:
     mode = st.radio("Input", ["Test-set example", "Upload observations"], horizontal=True)
@@ -158,10 +184,24 @@ with tabs[2]:
             show(alt.Chart(e[e["Model"] == n]).mark_bar(color=colour, cornerRadiusEnd=3).encode(x=alt.X("error", bin=alt.Bin(step=.5, extent=[-6, 5]), title="Decades too low (−) or too high (+)"),
                  y=alt.Y("count()", title="Samples"), tooltip=[alt.Tooltip("error", bin=alt.Bin(step=.5, extent=[-6, 5])), "count()"]), 170)
     m = R["m_class"]; st.subheader("Detecting M-class and X-class flares")
-    c = st.columns(4)
-    c[0].metric("Caught", f"{m['hits']} of {m['hits'] + m['misses']}"); c[1].metric("False alarms", f"{m['false_alarms']} of {m['false_alarms'] + m['correct_quiet']}")
-    c[2].metric("TSS", f"{m['tss']:.2f}", f"95% CI {m['tss_ci'][0]:.2f} – {m['tss_ci'][1]:.2f}", delta_color="off", delta_arrow="off"); c[3].metric("AUC", f"{m['auc']:.2f}")
-    st.caption("The alert threshold was chosen on training data only.")
+    st.dataframe(pd.DataFrame([{"Alert level": n, "Flares caught": f"{s['hits']} of {s['hits'] + s['misses']} ({s['recall']:.0%})", "False alarms": f"{s['false_alarms']} of {s['false_alarms'] + s['correct_quiet']}",
+                                "Alerts that were right": f"{s['precision']:.0%}", "TSS": f"{s['tss']:.2f} ({s['tss_ci'][0]:.2f} – {s['tss_ci'][1]:.2f})"} for n, s in (("Elevated (sensitive)", m["watch"]), ("High (strict)", m["warning"]))]), hide_index=True, width="stretch")
+    st.caption("Both thresholds were chosen on training data only. TSS is the hit rate minus the false-alarm rate, shown with its 95% interval.")
+    l, r = st.columns(2)
+    with l:
+        st.markdown("**Precision and recall**")
+        pr = pd.DataFrame(R["pr_curve"], columns=["Recall", "Precision"]); pct = alt.Axis(format="%")
+        pts = pd.DataFrame([{"Recall": m[k]["recall"], "Precision": m[k]["precision"], "Level": n} for k, n in (("watch", "Elevated"), ("warning", "High"))])
+        one = alt.Scale(domain=[0, 1])
+        show(alt.Chart(pr).mark_line(color=BLUE, strokeWidth=2).encode(x=alt.X("Recall", axis=pct, scale=one, title="Share of M/X flares caught"), y=alt.Y("Precision", axis=pct, scale=one, title="Share of alerts that were right"), order="Recall")
+             + alt.Chart(pts).mark_point(color=ORANGE, filled=True, size=110, opacity=1).encode(x="Recall", y="Precision", tooltip=["Level", alt.Tooltip("Recall", format=".0%"), alt.Tooltip("Precision", format=".0%")])
+             + alt.Chart(pts).mark_text(color="#efefef", dy=-14).encode(x="Recall", y="Precision", text="Level")
+             + alt.Chart(pd.DataFrame({"v": [m["base_rate"]]})).mark_rule(color=GREY, strokeDash=[4, 4]).encode(y="v"), 300)
+        st.caption(f"Dashed line: alerting at random ({m['base_rate']:.0%} of test samples had an M or X flare).")
+    with r:
+        st.markdown("**Can the alert score be read as a probability?**")
+        st.dataframe(pd.DataFrame([{"Test samples": v["n"], "Average model score": f"{v['predicted']:.0%}", "Had an M/X flare": f"{v['observed']:.0%}"} for v in R["reliability"]]), hide_index=True, width="stretch")
+        st.caption("Not directly. The test period was about three times more active than training, so compare the two columns before reading a score as a chance.")
 
 with tabs[3]:
     st.subheader("Where the model works and where it fails")
@@ -192,10 +232,12 @@ with tabs[3]:
     st.markdown(f"""
 - **It underestimates the strongest flares.** X-class forecasts are too low by {-x['bias']:.1f} decades on average, across {x['n']} samples.
 - **It is better at ranking than at exact strength.** Among samples that did flare, a constant guess at the training mean has a lower log error ({fo['constant_mean_log_mae']:.2f}) than the model ({fo['log_mae']:.2f}). The model's gain comes from separating quiet from active regions and ranking them.
-- **Alerts are often false.** The threshold favours catching flares: {R['m_class']['hits'] / (R['m_class']['hits'] + R['m_class']['false_alarms']):.0%} of alerts were followed by an M or X flare.""")
+- **Risk flags are often false.** {R['m_class']['watch']['precision']:.0%} of Elevated flags and {R['m_class']['warning']['precision']:.0%} of High flags had an M or X flare.
+- **The uncertainty range is weakest when it matters most.** It contains {R['interval']['coverage_when_M_or_X']:.0%} of the samples with an M or X flare, against {R['interval']['test_coverage']:.0%} overall.""")
     st.markdown("""
 - **Quiet labels are placeholders.** Samples with no recorded flare are labelled 1e-9 by the dataset authors. That is not a measured flux, and it inflates log errors for quiet samples.
 - **Training and test sets differ.** M and X flares are 6% of training samples but 20% of test samples, so results may not transfer to other periods.
+- **Few extreme examples.** X flares come from only 16 training regions and 5 test regions.
 - **Samples are not independent.** Several come from the same active region, so confidence intervals resample whole regions.
 - **Images are simplified.** They are 8-bit JPEGs with magnetic field clipped at ±250 gauss. Strong sunspot fields saturate, and features are proxies rather than calibrated physical measurements.
 - **The instrument ages.** SDO's ultraviolet channels dim over the years, which can confuse a model that relies on brightness.
@@ -207,7 +249,7 @@ with tabs[4]:
 1. Images are aligned to the metadata observation window. Folder dates are not reliable in this release.
 2. Each image becomes a few physical measurements, such as brightness, structure and the strength of field where opposite magnetic polarities touch.
 3. Trees and a CNN are trained to minimise absolute error on log flux. This targets the median, which is also what minimises the official MAE.
-4. Models are compared by 5-fold cross-validation that keeps each active region in one fold. The official test split is used only for final scoring.
+4. Models are compared by 5-fold cross-validation that keeps each active region in one fold. The official test split never chooses a model or setting. It was scored twice: once for version 1 and once for this version.
 
 ### Dataset
 [SDOBenchmark](https://i4ds.github.io/SDOBenchmark/) by Roman Bolzern and Michael Aerni, Institute for Data Science, FHNW, Switzerland. Released as CC0 on Kaggle. Images courtesy of NASA/SDO and the AIA and HMI science teams.

@@ -16,16 +16,19 @@ Can machine learning on historical solar images improve the prediction of maximu
 |---|---|---|---|
 | Constant, training median | 1.536e-5 | 1.452 | 0 |
 | Constant, training mean | 1.543e-5 | 1.399 | 0 |
-| Ridge regression | 3.063e-5 | 1.083 | 0.72 |
-| Trees, magnetogram only | 1.426e-5 | 1.003 | 0.71 |
-| Trees, all inputs | 1.392e-5 | 0.902 | 0.75 |
+| Ridge regression | 2.746e-5 | 1.046 | 0.73 |
+| Trees, magnetogram only | 1.421e-5 | 0.933 | 0.73 |
+| Trees, all inputs | 1.387e-5 | 0.855 | 0.75 |
 | CNN | 1.354e-5 | 0.870 | 0.75 |
-| **Trees + CNN (final)** | **1.365e-5** | **0.873** | **0.76** |
+| **Trees + CNN (final)** | **1.365e-5** | **0.850** | **0.76** |
 
-- **Official MAE:** 11% lower than the median baseline. Difference −1.7e-6 W/m², 95% CI −2.9e-6 to −0.7e-6.
-- **Log error:** −0.58 decades against the median baseline, 95% CI −0.75 to −0.42.
-- **M/X-class detection:** TSS 0.51 (95% CI 0.41 to 0.60), AUC 0.85. It caught 163 of 176 and raised 297 false alarms on 710 other samples.
-- The final model was chosen by cross-validation on training data. The CNN alone is marginally better on the test set; we did not switch after seeing that.
+- **Official MAE:** 11% lower than the median baseline. Difference −1.7e-6 W/m², 95% CI −3.0e-6 to −0.7e-6.
+- **Log error:** −0.60 decades against the median baseline, 95% CI −0.77 to −0.44.
+- **M/X-class detection**, AUC 0.86, with two risk levels:
+  - *Elevated*: caught 150 of 176, 215 false alarms on 710 other samples, TSS 0.55 (95% CI 0.44 to 0.65)
+  - *High*: caught 114 of 176, 115 false alarms, TSS 0.49 (95% CI 0.29 to 0.63)
+- The final model was chosen by cross-validation on training data. The CNN alone has a slightly lower test MAE; we did not switch after seeing that.
+- The test split was scored twice, for version 1 and this version. It never chose a model or setting. See [EXPERIMENTS.md](docs/EXPERIMENTS.md).
 
 The dataset authors list a fixed-point baseline at 1.53e-5 and their first CNN at 3.6e-5 MAE.
 
@@ -33,9 +36,10 @@ The dataset authors list a fixed-point baseline at 1.53e-5 and their first CNN a
 
 ## How it works
 1. **Align.** Images are matched to the metadata observation window. Folder dates in this release are often different from the real window.
-2. **Measure.** Each image becomes a few physical features: brightness, structure, and field strength where opposite magnetic polarities touch, a known flare precursor. Missing images stay missing.
+2. **Measure.** Each image becomes a few physical features: brightness, structure, and field strength where opposite magnetic polarities touch, a known flare precursor. Channel ratios and the location of activity are added. Missing images stay missing.
 3. **Learn.** Gradient-boosted trees use the features. A small CNN (about 97,000 weights, 5 folds) uses the 64×64 images. Their log-flux forecasts are averaged.
-4. **Check.** Active regions never cross folds. Confidence intervals resample whole regions.
+4. **Calibrate.** Risk thresholds and the uncertainty range are set on held-out training predictions.
+5. **Check.** Active regions never cross folds. Confidence intervals resample whole regions.
 
 Training minimises absolute error on log flux. That targets the conditional median, which is also what minimises raw MAE, because the median is unchanged by a log transform.
 
@@ -53,18 +57,23 @@ python scripts/download_data.py   # about 0.9 GB, resumable
 python scripts/build_cache.py
 python scripts/train_trees.py
 python scripts/train_cnn.py       # the slow step on a laptop CPU; skips finished folds, so delete models/cnn_fold* to retrain
+python scripts/calibrate.py
 python scripts/evaluate.py
 python scripts/make_examples.py
 ```
-Built with Python 3.14.
+`scripts/audit_data.py` repeats the leakage checks. `scripts/experiments.py regression|alerts|robustness` repeats the experiments.
+
+Built with Python 3.14. On a 6-core laptop CPU, a forecast takes about 0.1 s and the model process uses under 500 MB.
 
 ## Limitations
 - **Strongest flares are underestimated**, by 1.3 decades on average for X-class (25 samples).
-- **Ranking beats exact strength.** Among samples that did flare, a constant guess at the training mean has a lower log error (0.57) than the model (0.83).
-- **Alerts are often false.** 35% of alerts were followed by an M or X flare.
+- **Ranking beats exact strength.** Among samples that did flare, a constant guess at the training mean has a lower log error (0.57) than the model (0.82).
+- **Risk flags are often false.** 41% of Elevated and 50% of High flags had an M or X flare.
+- **Few extreme examples.** X flares come from 16 training regions and 5 test regions.
 - **Quiet labels are placeholders.** The authors assign 1e-9 where no flare was recorded.
 - **The test set is more active than training:** 20% against 6% M/X-class.
-- **The "80%" range held 71%** of test outcomes.
+- **The "80%" range held 72%** of test outcomes, and only 44% of those with an M or X flare.
+- **Risk scores are not probabilities.** They run low on the test set, which is more active than training.
 - CNN cross-validation scores are slightly optimistic, because each fold also decided when to stop training.
 - Images are 8-bit, with magnetic field clipped at ±250 gauss, and cover 2012 to 2017 only.
 - We used 12 of the 40 images per sample to keep training feasible on a laptop.

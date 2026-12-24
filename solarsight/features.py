@@ -3,6 +3,7 @@
 Every feature has a physical reading. Missing images give NaN, never a guess.
 """
 import numpy as np
+import pandas as pd
 from .data import CHANNELS, INPUT_NAMES
 
 CNN_SIZE = 64
@@ -77,3 +78,24 @@ def cnn_stack(sample: dict) -> np.ndarray:
 
 def present_mask(sample: dict) -> np.ndarray:
     return np.array([sample.get(n) is not None for n in INPUT_NAMES])
+
+
+def add_relations(X: pd.DataFrame, stacks: np.ndarray, masks: np.ndarray) -> pd.DataFrame:
+    """Add 16 features (adopted in experiment E1, see docs/EXPERIMENTS.md).
+
+    Channel differences: pixels are log-scaled, so a difference is a brightness
+    ratio, a rough temperature cue. Location: is activity concentrated at the centre?
+    """
+    Z = X.copy()
+    for a, b in (("94", "171"), ("131", "171"), ("94", "335"), ("193", "171"), ("304", "1700")):
+        for k in ("mean", "p99"):
+            Z[f"{a}/{b}:{k}"] = X[f"{a}@T-10min:{k}"] - X[f"{b}@T-10min:{k}"]
+    r = np.hypot(*(np.mgrid[:CNN_SIZE, :CNN_SIZE] - (CNN_SIZE - 1) / 2)).ravel()
+    for ch in ("94", "131", "magnetogram"):
+        i = INPUT_NAMES.index(f"{ch}@T-10min")
+        v = stacks[:, i].reshape(len(X), -1).astype(np.float32)
+        if ch == "magnetogram":
+            v = np.abs(v - NEUTRAL)
+        Z[f"{ch}:core_share"] = np.where(masks[:, i], v[:, r < 14].mean(1) / (v.mean(1) + 1), np.nan)
+        Z[f"{ch}:hot_spot"] = np.where(masks[:, i], np.partition(v, -40, 1)[:, -40:].mean(1), np.nan)
+    return Z

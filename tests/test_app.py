@@ -19,6 +19,7 @@ def test_live_forecast_matches_the_evaluated_prediction():
     row = pd.read_csv(RESULTS / "test_predictions.csv", index_col="id").loc[i]
     assert np.isclose(np.log10(r["flux"]), np.log10(row["predicted"]), atol=1e-3)
     assert np.isclose(r["p_mclass"], row["p_mclass"], atol=1e-6) and r["low"] <= r["flux"] <= r["high"]
+    assert r["alert"] == row["alert"] and np.isclose(np.log10(r["high"]), np.log10(row["high"]), atol=1e-3)
 
 
 def test_forecast_handles_missing_and_bad_input():
